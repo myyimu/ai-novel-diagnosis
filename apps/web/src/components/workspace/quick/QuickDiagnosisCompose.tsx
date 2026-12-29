@@ -203,7 +203,6 @@ export function QuickDiagnosisCompose({ handlers }: QuickDiagnosisComposeProps) 
 					<RedesignTopButton variant="ghost" onClick={() => router.push("/help")}>
 						查看使用说明
 					</RedesignTopButton>
-					<RedesignTopButton onClick={loadFirstExample}>载入示例</RedesignTopButton>
 					<RedesignTopButton onClick={() => router.push("/project/current")}>
 						书籍列表
 					</RedesignTopButton>
@@ -225,14 +224,16 @@ export function QuickDiagnosisCompose({ handlers }: QuickDiagnosisComposeProps) 
 							<div
 								key={label}
 								className={`flex min-h-[34px] items-center gap-2 whitespace-nowrap rounded-lg px-2.5 text-xs ${
-									index === 0
+									index === (hasQuickResult ? 1 : 0)
 										? "bg-[#fff2ec] font-bold text-[#c94413]"
 										: "text-[#69707d]"
 								}`}
 							>
 								<span
 									className={`grid size-5 place-items-center rounded-full text-[11px] ${
-										index === 0 ? "bg-[#ff5a1f] text-white" : "bg-[#eef0f3]"
+										index === (hasQuickResult ? 1 : 0)
+											? "bg-[#ff5a1f] text-white"
+											: "bg-[#eef0f3]"
 									}`}
 								>
 									{index + 1}
@@ -773,6 +774,11 @@ function ResultSection({
 									<p className="mt-1.5 text-sm leading-6 text-[#4f5661]">
 										{result.positioning || "本次报告未提供作品定位。"}
 									</p>
+									{typeof result.quickScore === "number" ? (
+										<p className="mt-1 text-xs text-[#69707d]">
+											分数只用于和下一版前后对比，不是平台过稿线。
+										</p>
+									) : null}
 									<div className="mt-2.5">
 										<span className="rounded-full bg-[#eef4ff] px-[9px] py-1 text-[11px] font-bold text-[#295ec2]">
 											本次关注：{focusValue}
@@ -786,7 +792,7 @@ function ResultSection({
 							<div className="mt-[17px] grid grid-cols-4 gap-2 max-[780px]:grid-cols-2">
 								{[
 									["最大问题", result.mainProblem || "未提供明确问题"],
-									["置信度", confidence],
+									["置信度（参考）", confidence],
 									["投入建议", formatGateLabel(result.gateDecision)],
 									[
 										"优点",
