@@ -429,7 +429,7 @@ export function ProviderSettings({
 											}
 											placeholder={
 												selectedProviderPreset.needsApiKey
-													? "填写你的模型服务 API Key，只保存在本机浏览器"
+													? "填写你的模型服务 API Key，只保留在当前会话，刷新后需重新填写"
 													: "本地模型可留空"
 											}
 											autoComplete="off"

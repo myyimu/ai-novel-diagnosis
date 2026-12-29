@@ -7,11 +7,18 @@ import {
 	defaultWorkspaceProject,
 	type BookAnalysisJob,
 	type ProviderConfigHistoryEntry,
+	type ProviderForm,
 	type ProviderPresetId,
 } from "./workspace-types";
 import type { WorkspaceStore, WorkspaceStoreState } from "./workspace-store";
 
 const PROVIDER_CONFIG_HISTORY_MAX_ENTRIES = 10;
+
+// API Key 只保留在当前会话内存中，绝不写入 localStorage（与 README 的承诺一致）。
+// 读盘时也主动清除旧版本已经落盘的 Key，下一次写盘即完成清理。
+function stripProviderApiKey(provider: ProviderForm): ProviderForm {
+	return { ...provider, apiKey: "" };
+}
 
 const persistableWorkspaceKeys = [
 	"projects",
@@ -141,7 +148,8 @@ function pruneProviderConfigHistory(rawHistory: unknown): ProviderConfigHistoryE
 			return Number.isFinite(timestamp);
 		})
 		.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-		.slice(0, PROVIDER_CONFIG_HISTORY_MAX_ENTRIES);
+		.slice(0, PROVIDER_CONFIG_HISTORY_MAX_ENTRIES)
+		.map((entry) => ({ ...entry, provider: stripProviderApiKey(entry.provider) }));
 }
 
 export function partializeWorkspaceState(state: WorkspaceStoreState): PersistedWorkspaceState {
@@ -165,6 +173,11 @@ export function partializeWorkspaceState(state: WorkspaceStoreState): PersistedW
 			result.bookJob = toPersistedBookJob(
 				state.bookJob,
 			) as PersistedWorkspaceState["bookJob"];
+			return result;
+		}
+
+		if (key === "provider") {
+			result.provider = stripProviderApiKey(state.provider);
 			return result;
 		}
 
@@ -248,10 +261,15 @@ export function mergeWorkspaceState(
 							: persisted.providerConnection.status,
 				}
 			: currentState.providerConnection;
-	const projects =
-		Array.isArray(persisted.projects) && persisted.projects.length
-			? persisted.projects
-			: currentState.projects;
+	const validPersistedProjects = Array.isArray(persisted.projects)
+		? persisted.projects.filter(
+				(project) =>
+					Boolean(project) &&
+					typeof project === "object" &&
+					typeof (project as { id?: unknown }).id === "string",
+			)
+		: [];
+	const projects = validPersistedProjects.length ? validPersistedProjects : currentState.projects;
 	const activeProjectId =
 		typeof persisted.activeProjectId === "string" &&
 		projects.some((project) => project.id === persisted.activeProjectId)
@@ -266,10 +284,10 @@ export function mergeWorkspaceState(
 		providerConfigHistory,
 		providerConnection,
 		provider: normalizedProvider
-			? {
+			? stripProviderApiKey({
 					...currentState.provider,
 					...normalizedProvider,
-				}
+				})
 			: currentState.provider,
 		quickReviewCoreSellingPoint: persisted.quickReviewCoreSellingPoint || "",
 		quickReviewChapterPosition: persisted.quickReviewChapterPosition || "unknown",

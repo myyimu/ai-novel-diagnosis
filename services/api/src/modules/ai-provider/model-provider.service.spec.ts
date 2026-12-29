@@ -1123,4 +1123,107 @@ describe("ModelProviderService shared-gpu fallback", () => {
       }),
     ).rejects.toThrow(/连接测试在.*15.*秒内无响应/);
   });
+
+  it("refuses a half-configured shared-gpu line instead of rerouting to the public pool", async () => {
+    const fetchMock = jest.fn();
+    global.fetch = fetchMock as never;
+    const service = new ModelProviderService(
+      createMockConfigService({
+        "provider.sharedGpu.baseUrl": "https://shared.example.com/v1",
+      }),
+      createStubUsageRepository(),
+    );
+    await expect(
+      service.chat(
+        {
+          preset: "shared-gpu",
+          kind: "openai-compatible",
+          baseUrl: "",
+          apiKey: "",
+          model: "",
+          temperature: 0.2,
+          jsonMode: false,
+        },
+        [{ role: "user", content: "请诊断这一章" }],
+        { maxOutputTokens: 1800 },
+      ),
+    ).rejects.toThrow(/SHARED_GPU_MODEL.*未转投公共模型池/);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("does not retry an auth failure as a json-schema fallback", async () => {
+    const fetchMock = jest.fn().mockResolvedValue({
+      ok: false,
+      status: 401,
+      text: async () => "invalid api key",
+    });
+    global.fetch = fetchMock as never;
+    const service = new ModelProviderService(
+      createMockConfigService(),
+      createStubUsageRepository(),
+    );
+    await expect(
+      service.chat(
+        {
+          preset: "custom",
+          kind: "openai-compatible",
+          baseUrl: "https://api.openai.com/v1",
+          apiKey: "sk-test",
+          model: "gpt-test",
+          temperature: 0.2,
+          jsonMode: false,
+        },
+        [{ role: "user", content: "请返回 JSON" }],
+        {
+          jsonSchema: {
+            name: "ok_result",
+            schema: {
+              type: "object",
+              additionalProperties: false,
+              properties: { ok: { type: "boolean" } },
+              required: ["ok"],
+            },
+          },
+        },
+      ),
+    ).rejects.toThrow(/401/);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps connection tests cheap when reasoning eats the test budget", async () => {
+    const fetchMock = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        choices: [
+          {
+            finish_reason: "length",
+            message: { content: null, reasoning_content: "still thinking" },
+          },
+        ],
+      }),
+    });
+    global.fetch = fetchMock as never;
+    const service = new ModelProviderService(
+      createMockConfigService(),
+      createStubUsageRepository(),
+    );
+    // Reasoning text still proves connectivity; the point is that no
+    // length-retry second call is made to chase a bigger budget.
+    await expect(
+      service.chat(
+        {
+          preset: "custom",
+          kind: "openai-compatible",
+          baseUrl: "https://api.openai.com/v1",
+          apiKey: "sk-test",
+          model: "gpt-test",
+          temperature: 0.2,
+          jsonMode: false,
+        },
+        [{ role: "user", content: "ping" }],
+        { maxOutputTokens: 64, testMode: true },
+      ),
+    ).resolves.toBe("still thinking");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });

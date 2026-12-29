@@ -561,6 +561,7 @@ export class ModelProviderService {
       );
     }
 
+    this.assertSharedGpuConfigComplete(provider, resolved);
     if (this.shouldUseSharedGpuFallback(provider, resolved)) {
       return this.callSharedGpuFallback(provider, messages, options);
     }
@@ -739,7 +740,10 @@ export class ModelProviderService {
       const shouldFallBackToJsonMode =
         options.jsonSchema &&
         body.response_format &&
-        !TRANSIENT_HTTP_STATUSES.has(response.status);
+        (response.status === 400 || response.status === 422) &&
+        /response_format|json_schema|json mode|structured output/i.test(
+          errorText,
+        );
       this.recordModelUsage({
         provider,
         messages,
@@ -909,7 +913,7 @@ export class ModelProviderService {
     options: ProviderChatOptions,
     hasRetriedLength: boolean,
   ) {
-    if (hasRetriedLength) {
+    if (hasRetriedLength || options.testMode) {
       return false;
     }
 
@@ -1290,9 +1294,32 @@ export class ModelProviderService {
     originalProvider: ProviderConfigDto,
     resolvedProvider: ProviderConfigDto,
   ) {
+    // Only a fully unconfigured shared line falls back to the public pool.
+    // A half-configured line is an operator error: silently rerouting the
+    // manuscript to anonymous third-party workers would break the promise
+    // that the configured endpoint is where the text goes.
     return (
       originalProvider.preset === "shared-gpu" &&
-      (!resolvedProvider.baseUrl || !resolvedProvider.model)
+      !resolvedProvider.baseUrl &&
+      !resolvedProvider.model
+    );
+  }
+
+  private assertSharedGpuConfigComplete(
+    originalProvider: ProviderConfigDto,
+    resolvedProvider: ProviderConfigDto,
+  ) {
+    if (originalProvider.preset !== "shared-gpu") {
+      return;
+    }
+    const hasBaseUrl = Boolean(resolvedProvider.baseUrl);
+    const hasModel = Boolean(resolvedProvider.model);
+    if (hasBaseUrl === hasModel) {
+      return;
+    }
+    const missing = hasBaseUrl ? "SHARED_GPU_MODEL" : "SHARED_GPU_BASE_URL";
+    throw new BadRequestException(
+      `免费共享算力配置不完整：SHARED_GPU_BASE_URL 与 SHARED_GPU_MODEL 必须同时设置，当前缺少 ${missing}。请求已停止，未转投公共模型池。`,
     );
   }
 

@@ -51,7 +51,7 @@ function run(command, args) {
 }
 
 function runPnpm(args) {
-	run("corepack", ["pnpm", ...args]);
+	run(process.execPath, ["scripts/run-pnpm.cjs", ...args]);
 }
 
 function clean(relativePath) {

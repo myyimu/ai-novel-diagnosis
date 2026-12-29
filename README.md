@@ -443,9 +443,12 @@ SHARED_GPU_JSON_MODE=false
 
 Docker Compose 适合已经安装 Docker Desktop 的本地部署或演示环境。普通作者用户更建议先使用 `scripts/start-local.cmd`。
 
-复制根目录环境变量模板后启动：
+先在宿主机准备容器构建产物（Dockerfile 只复制预构建的 `.one-container/`，
+跳过这步会直接构建失败），再复制环境变量模板并启动：
 
 ```bash
+pnpm install
+pnpm run container:prepare
 cp .env.example .env
 docker compose up --build
 ```
