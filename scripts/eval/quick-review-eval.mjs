@@ -24,10 +24,11 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
 function parseArgs(argv) {
-  const args = { repeats: 3, concurrency: 1, maxTokens: 8000, temperature: 0.2, mock: false, out: null, only: null };
+  const args = { repeats: 3, concurrency: 1, maxTokens: 8000, temperature: 0.2, mock: false, out: null, only: null, resume: false };
   for (let i = 0; i < argv.length; i += 1) {
     const flag = argv[i];
     if (flag === "--mock") args.mock = true;
+    else if (flag === "--resume") args.resume = true;
     else if (flag === "--repeats") args.repeats = Number(argv[++i]);
     else if (flag === "--concurrency") args.concurrency = Number(argv[++i]);
     else if (flag === "--max-tokens") args.maxTokens = Number(argv[++i]);
@@ -243,7 +244,29 @@ async function main() {
     `eval: ${cases.length} cases x ${args.repeats} repeats = ${jobs.length} runs, prompt=${QUICK_REVIEW_PROMPT_VERSION}, model=${args.mock ? "mock" : model}`,
   );
 
-  const records = [];
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const outDir = resolve(root, args.out || `eval-results/quick-review-${stamp}`);
+  mkdirSync(outDir, { recursive: true });
+  const recordsPath = join(outDir, "records.json");
+  let records = [];
+  if (args.resume && existsSync(recordsPath)) {
+    records = JSON.parse(readFileSync(recordsPath, "utf8")).filter(
+      (record) => record.parseOk,
+    );
+    console.error(`resume: keeping ${records.length} completed runs from ${recordsPath}`);
+  }
+  const doneKeys = new Set(records.map((record) => `${record.caseId}#${record.repeat}`));
+  const pendingJobs = jobs.filter(
+    (job) => !doneKeys.has(`${job.testCase.id}#${job.repeat}`),
+  );
+  jobs.length = 0;
+  jobs.push(...pendingJobs);
+  const persist = () => {
+    const sorted = [...records].sort(
+      (a, b) => a.caseId.localeCompare(b.caseId) || a.repeat - b.repeat,
+    );
+    writeFileSync(recordsPath, JSON.stringify(sorted, null, 2));
+  };
   let cursor = 0;
   async function worker() {
     while (cursor < jobs.length) {
@@ -283,6 +306,7 @@ async function main() {
           rawContent: result.content,
         };
         records.push(record);
+        persist();
         console.error(
           `  ${testCase.id} #${repeat}: parse=${record.parseOk} top=${record.topCategory} match=${record.topMatch} evidence=${record.evidenceVerbatim}/${record.evidenceTotal}`,
         );
@@ -307,6 +331,7 @@ async function main() {
           mainProblem: null,
           rawContent: "",
         });
+        persist();
         console.error(`  ${testCase.id} #${repeat}: ERROR ${error?.message || error}`);
       }
     }
@@ -317,10 +342,7 @@ async function main() {
 
   records.sort((a, b) => a.caseId.localeCompare(b.caseId) || a.repeat - b.repeat);
   const summary = summarize(records);
-  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-  const outDir = resolve(root, args.out || `eval-results/quick-review-${stamp}`);
-  mkdirSync(outDir, { recursive: true });
-  writeFileSync(join(outDir, "records.json"), JSON.stringify(records, null, 2));
+  persist();
   writeFileSync(
     join(outDir, "summary.json"),
     JSON.stringify(

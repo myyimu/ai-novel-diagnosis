@@ -301,68 +301,6 @@ export function QuickDiagnosisCompose({ handlers }: QuickDiagnosisComposeProps) 
 									</small>
 								</label>
 
-								<label className="grid gap-[7px]">
-									<span className="text-xs font-bold text-[#4d535d]">
-										内容类型
-									</span>
-									<select
-										value={handlers.quickReviewInputKind}
-										onChange={(event) =>
-											handlers.setQuickReviewInputKind(
-												event.target
-													.value as import("@/stores/workspace-store").QuickReviewInputKind,
-											)
-										}
-										className="min-h-[42px] w-full rounded-[10px] border border-[#d8dbe0] bg-white px-3 text-sm outline-none focus:border-[#ff8b5f] focus:ring-4 focus:ring-[#ff5a1f]/10"
-									>
-										<option value="human-draft">人工写作稿</option>
-										<option value="ai-draft">AI 生成初稿</option>
-										<option value="outline">故事大纲</option>
-										<option value="idea">创意 / 脑洞</option>
-									</select>
-								</label>
-
-								<label className="grid gap-[7px]">
-									<span className="text-xs font-bold text-[#4d535d]">
-										章节位置
-									</span>
-									<select
-										value={handlers.quickReviewChapterPosition}
-										onChange={(event) =>
-											handlers.setQuickReviewChapterPosition(
-												event.target.value as ChapterPosition,
-											)
-										}
-										className="min-h-[42px] w-full rounded-[10px] border border-[#d8dbe0] bg-white px-3 text-sm outline-none focus:border-[#ff8b5f] focus:ring-4 focus:ring-[#ff5a1f]/10"
-									>
-										<option value="unknown">暂不确定</option>
-										<option value="first">第一章</option>
-										<option value="early">前期章节</option>
-										<option value="middle">中段章节</option>
-										<option value="final">收束章节</option>
-										<option value="short-story">短篇全文</option>
-									</select>
-								</label>
-
-								<label className="grid gap-[7px]">
-									<span className="text-xs font-bold text-[#4d535d]">题材</span>
-									<select
-										value={handlers.quickReviewGenre}
-										onChange={(event) =>
-											handlers.setQuickReviewGenre(event.target.value)
-										}
-										className="min-h-[42px] w-full rounded-[10px] border border-[#d8dbe0] bg-white px-3 text-sm outline-none focus:border-[#ff8b5f] focus:ring-4 focus:ring-[#ff5a1f]/10"
-									>
-										<option value="">暂不指定</option>
-										<option value="xuanhuan">玄幻</option>
-										<option value="urban">都市</option>
-										<option value="romance">言情</option>
-										<option value="suspense">悬疑</option>
-										<option value="infinite-flow">无限流</option>
-										<option value="other">其他</option>
-									</select>
-								</label>
-
 								<div className="col-span-2 grid gap-[7px] max-[780px]:col-auto">
 									<div className="text-xs font-bold text-[#4d535d]">
 										本次最关心的问题{" "}
@@ -424,23 +362,6 @@ export function QuickDiagnosisCompose({ handlers }: QuickDiagnosisComposeProps) 
 								</div>
 
 								<label className="col-span-2 grid gap-[7px] max-[780px]:col-auto">
-									<span className="text-xs font-bold text-[#4d535d]">
-										章节标题{" "}
-										<small className="font-normal text-[#69707d]">
-											（可选）
-										</small>
-									</span>
-									<input
-										value={handlers.chapterTitle}
-										onChange={(event) =>
-											handlers.setChapterTitle(event.target.value)
-										}
-										placeholder="不填则按诊断结果自动命名章节"
-										className="min-h-[42px] w-full rounded-[10px] border border-[#d8dbe0] bg-white px-3 text-sm outline-none focus:border-[#ff8b5f] focus:ring-4 focus:ring-[#ff5a1f]/10"
-									/>
-								</label>
-
-								<label className="col-span-2 grid gap-[7px] max-[780px]:col-auto">
 									<span className="text-xs font-bold text-[#4d535d]">正文</span>
 									<div className="relative">
 										<textarea
@@ -458,16 +379,109 @@ export function QuickDiagnosisCompose({ handlers }: QuickDiagnosisComposeProps) 
 										/>
 										<span className="absolute bottom-2.5 right-3 rounded-full bg-white/95 px-2 py-0.5 text-[11px] text-[#69707d]">
 											{charCount} 字
+											{charCount < 50
+												? `，还差 ${50 - charCount} 字可诊断`
+												: charCount < 1500
+													? "，已可诊断，1500 字以上更准"
+													: ""}
 										</span>
 									</div>
 								</label>
 							</div>
+							{!isShortStoryReview && charCount > 6000 ? (
+								<p className="m-0 mt-3 text-xs leading-5 text-[#955208]">
+									正文超过 6000
+									字：诊断只采样开头和结尾，中段不会完整检查。想查中段，请单独粘贴那一章。
+								</p>
+							) : null}
 
 							<details className="mt-4 border-t border-[#e6e8eb] pt-3.5">
 								<summary className="cursor-pointer text-[13px] font-bold text-[#555c67]">
-									补充上下文（可选）
+									补充信息（可选）：内容类型、题材、章节标题等，不填也能诊断
 								</summary>
 								<div className="mt-3.5 grid gap-3">
+									<div className="grid grid-cols-2 gap-3.5 max-[780px]:grid-cols-1">
+										<label className="grid gap-[7px]">
+											<span className="text-xs font-bold text-[#4d535d]">
+												内容类型
+											</span>
+											<select
+												value={handlers.quickReviewInputKind}
+												onChange={(event) =>
+													handlers.setQuickReviewInputKind(
+														event.target
+															.value as import("@/stores/workspace-store").QuickReviewInputKind,
+													)
+												}
+												className="min-h-[42px] w-full rounded-[10px] border border-[#d8dbe0] bg-white px-3 text-sm outline-none focus:border-[#ff8b5f] focus:ring-4 focus:ring-[#ff5a1f]/10"
+											>
+												<option value="human-draft">人工写作稿</option>
+												<option value="ai-draft">AI 生成初稿</option>
+												<option value="outline">故事大纲</option>
+												<option value="idea">创意 / 脑洞</option>
+											</select>
+										</label>
+
+										<label className="grid gap-[7px]">
+											<span className="text-xs font-bold text-[#4d535d]">
+												章节位置
+											</span>
+											<select
+												value={handlers.quickReviewChapterPosition}
+												onChange={(event) =>
+													handlers.setQuickReviewChapterPosition(
+														event.target.value as ChapterPosition,
+													)
+												}
+												className="min-h-[42px] w-full rounded-[10px] border border-[#d8dbe0] bg-white px-3 text-sm outline-none focus:border-[#ff8b5f] focus:ring-4 focus:ring-[#ff5a1f]/10"
+											>
+												<option value="unknown">暂不确定</option>
+												<option value="first">第一章</option>
+												<option value="early">前期章节</option>
+												<option value="middle">中段章节</option>
+												<option value="final">收束章节</option>
+												<option value="short-story">短篇全文</option>
+											</select>
+										</label>
+
+										<label className="grid gap-[7px]">
+											<span className="text-xs font-bold text-[#4d535d]">
+												题材
+											</span>
+											<select
+												value={handlers.quickReviewGenre}
+												onChange={(event) =>
+													handlers.setQuickReviewGenre(event.target.value)
+												}
+												className="min-h-[42px] w-full rounded-[10px] border border-[#d8dbe0] bg-white px-3 text-sm outline-none focus:border-[#ff8b5f] focus:ring-4 focus:ring-[#ff5a1f]/10"
+											>
+												<option value="">暂不指定</option>
+												<option value="xuanhuan">玄幻</option>
+												<option value="urban">都市</option>
+												<option value="romance">言情</option>
+												<option value="suspense">悬疑</option>
+												<option value="infinite-flow">无限流</option>
+												<option value="other">其他</option>
+											</select>
+										</label>
+
+										<label className="col-span-2 grid gap-[7px] max-[780px]:col-auto">
+											<span className="text-xs font-bold text-[#4d535d]">
+												章节标题{" "}
+												<small className="font-normal text-[#69707d]">
+													（可选）
+												</small>
+											</span>
+											<input
+												value={handlers.chapterTitle}
+												onChange={(event) =>
+													handlers.setChapterTitle(event.target.value)
+												}
+												placeholder="不填则按诊断结果自动命名章节"
+												className="min-h-[42px] w-full rounded-[10px] border border-[#d8dbe0] bg-white px-3 text-sm outline-none focus:border-[#ff8b5f] focus:ring-4 focus:ring-[#ff5a1f]/10"
+											/>
+										</label>
+									</div>
 									<label className="grid gap-[7px]">
 										<span className="text-xs font-bold text-[#4d535d]">
 											上一条生成 修改指令
@@ -533,6 +547,12 @@ export function QuickDiagnosisCompose({ handlers }: QuickDiagnosisComposeProps) 
 								</div>
 							</details>
 
+							{handlers.provider.preset === "mock" ? (
+								<p className="m-0 pt-4 text-xs leading-5 text-[#955208]">
+									当前是演示模式：结果是示例数据，不会真的分析你的稿子。想看真实诊断，请到
+									AI 设置切换为免费共享算力或自己的模型 Key。
+								</p>
+							) : null}
 							{handlers.provider.preset === "shared-gpu" ? (
 								<p className="m-0 pt-4 text-xs leading-5 text-[#955208]">
 									当前用免费共享算力：正文会发到公共共享池诊断，可能要排队几分钟；未发表的稿子如果介意，请到
@@ -702,7 +722,7 @@ export function QuickDiagnosisCompose({ handlers }: QuickDiagnosisComposeProps) 
 							</div>
 						</div>
 						<div className="mt-3 rounded-[10px] border border-[#e6e8eb] bg-[#fbfcfd] px-3 py-2 text-[11px] leading-5 text-[#69707d]">
-							本次只生成诊断和改稿 Prompt；方法论卡可在结果页手动沉淀。
+							本次只生成诊断和改稿 Prompt；改稿经验可在结果页手动保存。
 						</div>
 					</div>
 				</div>
@@ -789,11 +809,9 @@ function ResultSection({
 									{formatGateLabel(result.gateDecision)}
 								</span>
 							</div>
-							<div className="mt-[17px] grid grid-cols-4 gap-2 max-[780px]:grid-cols-2">
+							<div className="mt-[17px] grid grid-cols-2 gap-2">
 								{[
-									["最大问题", result.mainProblem || "未提供明确问题"],
 									["置信度（参考）", confidence],
-									["投入建议", formatGateLabel(result.gateDecision)],
 									[
 										"优点",
 										result.strengths?.[0]?.title ||
@@ -912,9 +930,6 @@ function ResultSection({
 									className="relative rounded-[11px] border border-[#e6e8eb] bg-white py-[13px] pl-[46px] pr-3.5 before:absolute before:left-[13px] before:top-[13px] before:grid before:size-[22px] before:place-items-center before:rounded-full before:bg-[#ff5a1f] before:text-[11px] before:font-extrabold before:text-white before:[content:counter(plan)] [counter-increment:plan]"
 								>
 									<b className="mb-0.5 block">{fix}</b>
-									<span className="text-xs text-[#69707d]">
-										先处理一个明确目标，再通过复诊确认是否引入新问题。
-									</span>
 								</div>
 							))}
 						</div>
@@ -1008,7 +1023,7 @@ function ResultSection({
 								{isGeneratingMethodology ? (
 									<Loader2 className="mr-2 size-4 animate-spin" />
 								) : null}
-								沉淀方法论卡
+								保存为改稿经验
 							</Button>
 							<Button
 								variant="outline"
@@ -1027,7 +1042,7 @@ function ResultSection({
 					</div>
 					{platformFit ? (
 						<div className="rounded-[14px] border border-[#d7e3fb] bg-[#f7faff] p-5 shadow-[0_4px_18px_rgba(22,27,34,.06)]">
-							<h3 className="m-0 text-[15px] font-bold">平台适配假设</h3>
+							<h3 className="m-0 text-[15px] font-bold">平台适配参考</h3>
 							<p className="mt-2 text-xs leading-5 text-[#465979]">
 								{platformFit.summary}
 							</p>
@@ -1061,7 +1076,7 @@ function ResultSection({
 						报告刻意减少了低优先级建议。完成当前问题后，再通过复诊确认是否引入新问题。
 					</div>
 					<div className="rounded-[11px] border border-[#e6e8eb] bg-white px-3.5 py-[13px] text-xs text-[#69707d]">
-						已沉淀 {revisionCount} 次修改效果 · {methodologyCount} 张方法论卡。
+						已记录 {revisionCount} 次修改效果 · {methodologyCount} 条改稿经验。
 					</div>
 				</aside>
 			</div>
