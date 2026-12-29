@@ -6,6 +6,7 @@ import helmet from "helmet";
 import { json, urlencoded } from "express";
 import { AppModule } from "./app.module";
 import { initLogger, setLogLevel } from "./shared/utils/logger";
+import { validationExceptionFactory } from "./shared/validation-messages";
 
 async function bootstrap() {
   // Create the application instance
@@ -76,6 +77,7 @@ async function bootstrap() {
       whitelist: true,
       transform: true,
       forbidNonWhitelisted: true,
+      exceptionFactory: validationExceptionFactory,
       transformOptions: {
         enableImplicitConversion: true,
       },

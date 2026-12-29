@@ -1881,7 +1881,11 @@ export function useWorkspaceHandlers(activeView: WorkspaceView) {
 			setScoreResult(result);
 			rememberScore(cacheKey, result);
 			revealScoreProgress(result);
-			setStatus(`评分完成：${result.totalScore}/10`);
+			setStatus(
+				result.totalScore == null
+					? "演示模式完成：暂不评分"
+					: `评分完成：${result.totalScore}/10`,
+			);
 		} catch (error) {
 			failCurrentScoreProgress();
 			setStatus((error as Error).message);

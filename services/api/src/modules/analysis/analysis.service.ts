@@ -2348,7 +2348,7 @@ ${normalized.slice(-1600)}`;
       input,
     );
     const aiSelfTest = this.buildAiSelfTestProfile(input.aiSelfTest);
-    const lengthScore = input.chapterText.length > 800 ? 6.8 : 5.4;
+    const lengthScore = null; // 演示模式不给假分数
     const rubric = input.rubric as {
       metrics?: Array<{ id: string; name: string }>;
     };

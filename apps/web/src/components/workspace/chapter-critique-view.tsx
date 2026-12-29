@@ -1347,7 +1347,7 @@ export function ScorePanel({
 									编辑结论
 								</p>
 								<p className="mt-2 text-3xl font-semibold">
-									{scoreResult.totalScore}/10
+									{scoreResult.totalScore ?? "暂不评分"}
 								</p>
 							</div>
 							<div className="max-w-2xl text-sm leading-6">
