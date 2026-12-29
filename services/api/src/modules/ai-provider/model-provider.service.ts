@@ -587,7 +587,7 @@ export class ModelProviderService {
     if (preset?.needsApiKey !== false && !resolved.apiKey) {
       const providerLabel = preset?.label || "OpenAI-compatible provider";
       throw new BadRequestException(
-        `${providerLabel} requires a user-owned API key before listing models.`,
+        `${providerLabel} 需要先填写你自己的 API Key，才能拉取模型列表。`,
       );
     }
 
@@ -667,7 +667,7 @@ export class ModelProviderService {
     if (preset?.needsApiKey !== false && !provider.apiKey) {
       const providerLabel = preset?.label || "OpenAI-compatible provider";
       throw new BadRequestException(
-        `${providerLabel} requires a user-owned API key for this request.`,
+        `${providerLabel} 需要你自己的 API Key：请到 AI 设置里填写，或换回免费共享算力。`,
       );
     }
 

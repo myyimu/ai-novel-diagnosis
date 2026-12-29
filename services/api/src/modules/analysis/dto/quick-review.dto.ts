@@ -62,9 +62,11 @@ export class QuickReviewDto {
     description: "Chapter text to review (50-30000 chars).",
     example: "主角刚进入考场，就发现考官正是三年前废掉他经脉的人。",
   })
-  @IsString()
-  @MinLength(50)
-  @MaxLength(30000)
+  @IsString({ message: "正文不能为空，先粘贴要诊断的章节。" })
+  @MinLength(50, { message: "正文太短了：至少粘贴 50 字再诊断。" })
+  @MaxLength(30000, {
+    message: "正文太长了：一次最多诊断 30000 字，请只粘贴要诊断的章节。",
+  })
   chapterText!: string;
 
   @ApiPropertyOptional({

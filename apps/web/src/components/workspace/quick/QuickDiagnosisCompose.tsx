@@ -532,7 +532,13 @@ export function QuickDiagnosisCompose({ handlers }: QuickDiagnosisComposeProps) 
 								</div>
 							</details>
 
-							<div className="flex items-center justify-between gap-3.5 pt-[18px] max-[780px]:flex-col max-[780px]:items-stretch">
+							{handlers.provider.preset === "shared-gpu" ? (
+							<p className="m-0 pt-4 text-xs leading-5 text-[#955208]">
+								当前用免费共享算力：正文会发到公共共享池诊断，可能要排队几分钟；未发表的稿子如果介意，请到
+								AI 设置换成自己的模型 Key。
+							</p>
+						) : null}
+						<div className="flex items-center justify-between gap-3.5 pt-[18px] max-[780px]:flex-col max-[780px]:items-stretch">
 								<div className="flex items-center gap-2 text-xs text-[#69707d]">
 									<ShieldCheck className="size-4" />
 									生成后接入“书籍 &gt;
@@ -781,7 +787,7 @@ function ResultSection({
 								{[
 									["最大问题", result.mainProblem || "未提供明确问题"],
 									["置信度", confidence],
-									["Gate", formatGateLabel(result.gateDecision)],
+									["投入建议", formatGateLabel(result.gateDecision)],
 									[
 										"优点",
 										result.strengths?.[0]?.title ||
@@ -1091,11 +1097,11 @@ function SectionCard({
 
 function formatGateLabel(gate: string | undefined) {
 	const map: Record<string, string> = {
-		continue: "Continue",
-		revise: "Revise",
-		rebuild: "Rebuild",
-		discard: "Discard",
-		insufficient: "Insufficient",
+		continue: "可继续",
+		revise: "先修改",
+		rebuild: "建议重构",
+		discard: "建议放弃本版",
+		insufficient: "信息不足",
 	};
 
 	return map[gate || ""] || "未提供";

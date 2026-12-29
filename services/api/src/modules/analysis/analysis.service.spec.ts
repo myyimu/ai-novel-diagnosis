@@ -316,7 +316,9 @@ describe("AnalysisService", () => {
     expect(modelProviders.chat).not.toHaveBeenCalled();
     expect(result.confidence).toBe(0);
     expect(result.mainProblem).toContain("演示模式");
-    expect(result.gateDecision).toBe("revise");
+    expect(result.gateDecision).toBe("insufficient");
+    expect(result.quickScore).toBeNull();
+    expect(result.readyForFullReview).toBe(false);
     expect(result.issues).toHaveLength(3);
     expect(result.issues?.[0]?.title).toContain("演示模式");
   });
