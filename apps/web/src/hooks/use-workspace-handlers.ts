@@ -426,6 +426,7 @@ export function useWorkspaceHandlers(activeView: WorkspaceView) {
 	const platformStrategyTouchedRef = useRef(false);
 	const activeBookPollJobIdRef = useRef<string | null>(null);
 	const workspaceAssetsLoadedRef = useRef(false);
+	const quickReviewAbortRef = useRef<AbortController | null>(null);
 
 	/* ──────────── progress controllers ──────────── */
 
@@ -1933,6 +1934,8 @@ export function useWorkspaceHandlers(activeView: WorkspaceView) {
 			return;
 		}
 
+		const abortController = new AbortController();
+		quickReviewAbortRef.current = abortController;
 		setLoading("quick");
 		if (quickReviewResult) {
 			setPreviousQuickReviewResult(quickReviewResult);
@@ -1963,6 +1966,7 @@ export function useWorkspaceHandlers(activeView: WorkspaceView) {
 				quickReviewMustKeepMechanisms,
 				quickReviewTargetReaderPleasures,
 				includeMethodologyCards: false,
+				signal: abortController.signal,
 			});
 			const current = useWorkspaceStore.getState();
 			rememberQuickReview(cacheKey, result);
@@ -1984,6 +1988,11 @@ export function useWorkspaceHandlers(activeView: WorkspaceView) {
 			);
 			openQuickReviewChapter();
 		} catch (error) {
+			if (abortController.signal.aborted) {
+				setStatus("已取消诊断，正文还在，可以改完再试。");
+				setQuickReviewError(null);
+				return;
+			}
 			const message = toQuickReviewErrorMessage(error);
 			setStatus(message);
 			setQuickReviewError(message);
@@ -1992,6 +2001,10 @@ export function useWorkspaceHandlers(activeView: WorkspaceView) {
 			window.clearTimeout(queueStatusTimer);
 			setLoading(null);
 		}
+	}
+
+	function cancelQuickReview() {
+		quickReviewAbortRef.current?.abort();
 	}
 
 	async function analyzeQuickReviewPlatformFit() {
@@ -2963,6 +2976,7 @@ export function useWorkspaceHandlers(activeView: WorkspaceView) {
 		useExampleReference,
 		useExampleBook,
 		runQuickExperience,
+		cancelQuickReview,
 		analyzeQuickReviewPlatformFit,
 		generateQuickReviewMethodology,
 		buildRubric,

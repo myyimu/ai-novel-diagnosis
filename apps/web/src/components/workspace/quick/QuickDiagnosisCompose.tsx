@@ -77,6 +77,7 @@ interface QuickDiagnosisHandlers {
 	setQuickReviewTargetReaderPleasures: (value: string) => void;
 	setChapterTitle: (value: string) => void;
 	runQuickExperience: () => void;
+	cancelQuickReview?: () => void;
 	analyzeQuickReviewPlatformFit: () => void;
 	generateQuickReviewMethodology: () => void;
 	useExampleChapter: (exampleId: string) => void;
@@ -722,8 +723,18 @@ export function QuickDiagnosisCompose({ handlers }: QuickDiagnosisComposeProps) 
 							</div>
 						</div>
 						<div className="mt-3 rounded-[10px] border border-[#e6e8eb] bg-[#fbfcfd] px-3 py-2 text-[11px] leading-5 text-[#69707d]">
-							本次只生成诊断和改稿 Prompt；改稿经验可在结果页手动保存。
+							本次只生成诊断和改稿
+							Prompt；改稿经验可在结果页手动保存。排队太久可以先取消，正文不会丢。
 						</div>
+						{handlers.cancelQuickReview ? (
+							<Button
+								variant="outline"
+								className="mt-3 w-full rounded-[9px] border-[#d8dbe0]"
+								onClick={handlers.cancelQuickReview}
+							>
+								取消诊断
+							</Button>
+						) : null}
 					</div>
 				</div>
 			) : null}

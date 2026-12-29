@@ -154,23 +154,27 @@ export const providerPresets: Record<ProviderPresetId, ProviderPreset> = {
 		kind: "openai-compatible",
 		baseUrl: "",
 		baseUrlOptions: [
-			{ label: "new-api 中转", url: "https://new-api.rugao.me/v1" },
+			{ label: "第三方中转 new-api.rugao.me（非官方）", url: "https://new-api.rugao.me/v1" },
 			{ label: "OpenAI 官方", url: "https://api.openai.com/v1" },
 		],
 		model: "",
 		modelOptions: ["deepseek-v4-flash"],
 		jsonMode: false,
 		needsApiKey: true,
+		notice: "中转服务不是模型厂商官方接口：你的正文和 API Key 会经过中转站服务器。只填你信任的中转站，未发表的稿子慎用；不确定就用上面的官方预设或免费共享算力。",
 	},
 	"new-api": {
 		label: "new-api（DeepSeek 兼容）",
 		kind: "openai-compatible",
 		baseUrl: "https://new-api.rugao.me/v1",
-		baseUrlOptions: [{ label: "内置 new-api", url: "https://new-api.rugao.me/v1" }],
+		baseUrlOptions: [
+			{ label: "第三方中转 new-api.rugao.me（非官方）", url: "https://new-api.rugao.me/v1" },
+		],
 		model: "deepseek-v4-flash",
 		modelOptions: ["deepseek-v4-flash"],
 		jsonMode: false,
 		needsApiKey: true,
+		notice: "这是内置的第三方中转站（new-api.rugao.me），不是 DeepSeek 官方：正文和 Key 会经过它的服务器。介意的话请换 DeepSeek 官方预设或免费共享算力。",
 	},
 };
 

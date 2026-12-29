@@ -439,7 +439,11 @@ export function DeepDiagnosisStepper({
 								<div className="space-y-3 rounded-[10px] border border-border bg-background p-4 text-sm">
 									<div className="flex items-center justify-between gap-3">
 										<p className="font-medium">编辑结论</p>
-										<Badge>{scoreResult.totalScore ?? "暂不评分"}</Badge>
+										<Badge>
+											{scoreResult.totalScore == null
+												? "暂不评分"
+												: `${scoreResult.totalScore}/10`}
+										</Badge>
 									</div>
 									<p className="leading-6 text-muted-foreground">
 										优先改：{scoreResult.weakestPoint}
