@@ -397,5 +397,5 @@ export function extractJson(content: string) {
     }
   }
 
-  throw new BadRequestException("Provider response did not include JSON.");
+  throw new BadRequestException("模型返回的内容不是可解析的 JSON。");
 }

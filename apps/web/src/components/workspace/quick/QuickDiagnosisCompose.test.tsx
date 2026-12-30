@@ -219,8 +219,8 @@ describe("QuickDiagnosisCompose", () => {
 		);
 
 		expect(html).toContain("分析平台适配");
-		expect(html).toContain("沉淀方法论卡");
-		expect(html).toContain("平台适配假设");
+		expect(html).toContain("保存为改稿经验");
+		expect(html).toContain("平台适配参考");
 		expect(html).toContain("当前更适合短篇节奏强的平台测试");
 		expect(html).toContain("番茄小说");
 		expect(html).not.toContain("保存可复用方法论卡");

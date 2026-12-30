@@ -47,5 +47,11 @@ export function toQuickReviewErrorMessage(error: unknown): string {
 		return "模型返回内容不完整，请重试一次。";
 	}
 
-	return message || "快速诊断失败，请稍后重试。";
+	// 后端中文人话直接展示；纯英文技术信息不原样甩给作者。
+	if (/[\u4e00-\u9fff]/.test(message)) {
+		return message;
+	}
+	return message
+		? "诊断没完成：模型服务返回了无法识别的错误，请稍后重试；一直失败就换一个模型或检查 AI 设置。"
+		: "快速诊断失败，请稍后重试。";
 }

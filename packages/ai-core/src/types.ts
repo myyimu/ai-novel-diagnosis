@@ -361,7 +361,7 @@ export interface MetricScore {
 }
 
 export interface ChapterScoreReport {
-  totalScore: number;
+  totalScore: number | null;
   scores: MetricScore[];
   strongestPoint: string;
   weakestPoint: string;

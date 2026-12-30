@@ -8,6 +8,7 @@ export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api/v1";
 
 type ApiRequestOptions = {
 	timeoutMs?: number;
+	signal?: AbortSignal;
 };
 
 type TimeoutHandle = {
@@ -116,14 +117,21 @@ async function requestJson<T>(
 	options: ApiRequestOptions = {},
 ): Promise<T> {
 	const timeoutHandle = createTimeoutHandle(options.timeoutMs);
+	const signal =
+		timeoutHandle && options.signal
+			? AbortSignal.any([timeoutHandle.signal, options.signal])
+			: (options.signal ?? timeoutHandle?.signal);
 	let response: Response;
 	try {
 		response = await fetchWithTransientProxyRetry(apiUrl(path), {
 			...requestInit,
-			signal: timeoutHandle?.signal,
+			signal,
 		});
 	} catch (error) {
 		timeoutHandle?.clear();
+		if (options.signal?.aborted) {
+			throw new Error("已取消本次请求。");
+		}
 		if (isAbortError(error)) {
 			throw new Error(formatTimeoutError(options.timeoutMs ?? 0));
 		}

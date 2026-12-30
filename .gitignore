@@ -33,3 +33,6 @@ logs
 
 # TypeScript incremental build cache
 *.tsbuildinfo
+
+# Local evaluation runs (raw model outputs)
+eval-results/

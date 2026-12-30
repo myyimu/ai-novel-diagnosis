@@ -95,7 +95,7 @@ export function DeepDiagnosisStepper({
 				label: "评分结果",
 				done: hasScore,
 				detail: hasScore
-					? `${scoreResult?.totalScore ?? 0}/10 · ${scoreResult?.weakestPoint ?? "暂无结论"}`
+					? `${scoreResult?.totalScore ?? "暂不评分"} · ${scoreResult?.weakestPoint ?? "暂无结论"}`
 					: "评分结果和证据链会在这里完成。",
 			},
 		],
@@ -125,7 +125,7 @@ export function DeepDiagnosisStepper({
 		},
 		{
 			label: "章节评分",
-			detail: hasScore ? `${scoreResult?.totalScore ?? 0}/10` : "逐章发现风险",
+			detail: hasScore ? `${scoreResult?.totalScore ?? "暂不评分"}` : "逐章发现风险",
 			done: hasScore,
 		},
 		{
@@ -268,7 +268,7 @@ export function DeepDiagnosisStepper({
 							<div className="grid min-w-[170px] place-items-center rounded-xl border border-[#d8e2f6] bg-white p-4 text-center max-[820px]:mt-3">
 								<span className="text-[10px] text-[#69707d]">当前章节质量分</span>
 								<strong className="text-[42px] leading-none text-[#2e5cb9]">
-									{hasScore ? scoreResult?.totalScore : "--"}
+									{hasScore ? (scoreResult?.totalScore ?? "暂不评分") : "--"}
 								</strong>
 								<small className="text-[#586575]">
 									{hasScore ? scoreResult?.weakestPoint : "等待质检"}
@@ -439,7 +439,11 @@ export function DeepDiagnosisStepper({
 								<div className="space-y-3 rounded-[10px] border border-border bg-background p-4 text-sm">
 									<div className="flex items-center justify-between gap-3">
 										<p className="font-medium">编辑结论</p>
-										<Badge>{scoreResult.totalScore}/10</Badge>
+										<Badge>
+											{scoreResult.totalScore == null
+												? "暂不评分"
+												: `${scoreResult.totalScore}/10`}
+										</Badge>
 									</div>
 									<p className="leading-6 text-muted-foreground">
 										优先改：{scoreResult.weakestPoint}

@@ -59,8 +59,7 @@ export function ModelUsagePanel({
 			<CardHeader>
 				<CardTitle>模型用量</CardTitle>
 				<CardDescription>
-					最近通过当前 API 服务发起的模型调用统计；estimated 表示服务未返回 token
-					数、按启发式估算的请求。
+					最近的模型调用统计；标为「估算」的，是服务没返回用量、系统粗算的数字，只作参考。
 				</CardDescription>
 			</CardHeader>
 			<CardContent>

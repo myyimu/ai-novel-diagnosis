@@ -20,7 +20,7 @@ export interface PromptBundle {
   responseContract: string;
 }
 
-export const QUICK_REVIEW_PROMPT_VERSION = "quick-review.v3";
+export const QUICK_REVIEW_PROMPT_VERSION = "quick-review.v4";
 export const QUICK_REVIEW_SAMPLING_VERSION = "head-tail.v1";
 
 export interface QuickReviewPromptInput {
@@ -151,7 +151,7 @@ export function buildQuickReviewPrompt(input: QuickReviewPromptInput): PromptBun
       {
         role: "system",
         content:
-          "你是中文网文诊断编辑。你的任务是找出当前输入最可能造成读者失去期待的关键问题，并给出有原文或输入片段证据的修改动作。\n\n只评价提供的内容，不预测平台算法、流量、签约、收入或商业成功。\n返回 3-5 个按优先级排序的决定性问题；不得为了凑数编造文本事实，证据不足时应明确标为待确认并说明需要补充什么。\n遇到系统面板、倒计时、论坛体、重复句式、热梗、日常弱冲突或主角拒绝行动等机制，先判断它是否服务核心卖点和目标读者期待；机制成立时保护机制，只修呈现。\n不得删除用户声明必须保留的机制。\n证据必须来自本次提供的输入；无法确认时明确写成假设。\n只返回符合 JSON Schema 的合法 JSON，不使用 Markdown，不解释推理过程。",
+          "你是中文网文诊断编辑。你的任务是找出当前输入最可能造成读者失去期待的关键问题，并给出有原文或输入片段证据的修改动作。\n\n只评价提供的内容，不预测平台算法、流量、签约、收入或商业成功。\n返回 0-5 个按优先级排序的问题；稿子整体成立时可以只给 0-2 个中低严重度问题，不得为了凑数把小问题说成决定性问题，更不得编造文本事实，证据不足时应明确标为待确认并说明需要补充什么。\n严重度必须校准：critical 只用于会让目标读者直接弃读的硬伤，一篇最多 1 个；high 是明显削弱追读的问题；medium 是可优化项；low 是锦上添花。没有硬伤时不要使用 critical，blocksNextStep 只对 critical/high 且不修就无法继续的问题为 true。\n类别必须按问题根源选，不要默认选 market_promise：只有承诺与正文兑现不一致才是 market_promise；设定信息过载选 setting_load；爽点无铺垫选 payoff；结尾钩子无回收选 hook；AI 式总结腔选 prose_ai_flavor；上一条 Prompt 约束缺失选 prompt_constraint。\n遇到系统面板、倒计时、论坛体、重复句式、热梗、日常弱冲突或主角拒绝行动等机制，先判断它是否服务核心卖点和目标读者期待；机制成立时保护机制，只修呈现。\n不得删除用户声明必须保留的机制。\n证据必须来自本次提供的输入；无法确认时明确写成假设。\n只返回符合 JSON Schema 的合法 JSON，不使用 Markdown，不解释推理过程。",
       },
       {
         role: "user",
@@ -174,7 +174,7 @@ export function buildQuickReviewPrompt(input: QuickReviewPromptInput): PromptBun
           "执行顺序：",
           "1. 先概括当前输入承诺给读者什么体验。",
           "2. 判断用户声明的卖点和机制是否有效，列出应保留内容。",
-          "3. 输出 3-5 个最影响阅读期待的问题，按优先级排序；证据不足的问题必须说明待确认原因。",
+          "3. 输出 0-5 个最影响阅读期待的问题，按优先级排序并按严重度定义校准；稿子成立时宁可少报，证据不足的问题必须说明待确认原因。",
           "4. 每个问题提供短证据、读者影响、具体修改动作和复诊约束。",
           "5. 如果提供了上一条 Prompt，区分 Prompt 缺陷与正文执行缺陷。",
           "6. 生成一条用于修改当前版本的 Prompt，不得另起炉灶，不得误删保留项。",

@@ -28,7 +28,7 @@ export async function parseJsonWithRepair(
     }
 
     const errorMessage =
-      error instanceof Error ? error.message : "Unknown JSON parse error";
+      error instanceof Error ? error.message : "未知解析错误";
     const repaired = await modelProviders.chat(
       provider,
       [
@@ -58,13 +58,13 @@ ${content}`,
 
     try {
       return extractJson(repaired);
-    } catch (repairError) {
-      const repairMessage =
-        repairError instanceof Error
-          ? repairError.message
-          : "Unknown repaired JSON parse error";
+    } catch {
+      const hint =
+        provider.preset === "shared-gpu"
+          ? "免费共享算力这次返回的质量不够，请重试一次，或在 AI 设置里换成你自己的 API Key。"
+          : "请重试一次；如果反复出现，换一个模型或检查 API 设置。";
       throw new BadRequestException(
-        `${errorMessage}；自动修复后仍无法解析：${repairMessage}`,
+        `模型返回的内容无法解析，自动修复也没救回来。${hint}`,
       );
     }
   }

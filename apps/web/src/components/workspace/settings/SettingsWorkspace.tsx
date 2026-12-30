@@ -135,8 +135,8 @@ export function SettingsWorkspace() {
 							AI 模型服务设置
 						</h1>
 						<p className="max-w-[720px] text-sm leading-6 text-[#69707d]">
-							配置模型服务、Base URL、Model 和密钥；诊断前先确认模型可用。API Key
-							只保存在当前浏览器。
+							选一个模型服务就能开始诊断；用自己的 Key 时，Key
+							只保留在当前会话，刷新页面后需要重新填写，不会存到浏览器里。
 						</p>
 					</div>
 					<div

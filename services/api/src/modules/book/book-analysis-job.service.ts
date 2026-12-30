@@ -471,7 +471,9 @@ export class BookAnalysisJobService implements OnModuleInit {
     job.status = "failed";
     job.finishedAt = now;
     job.updatedAt = now;
-    job.error = error instanceof Error ? error.message : String(error);
+    const rawError = error instanceof Error ? error.message : String(error);
+    this.logger.warn(`Book analysis job failed (detail): ${jobId} ${rawError}`);
+    job.error = sanitizeBookJobError(rawError);
     if (job.partialResult) {
       job.partialResult = {
         ...job.partialResult,
@@ -494,7 +496,6 @@ export class BookAnalysisJobService implements OnModuleInit {
     });
     this.jobs.delete(jobId);
     await this.pruneExpiredJobs();
-    this.logger.warn(`Book analysis job failed: ${jobId} ${job.error}`);
   }
 
   private read(jobId: string): StoredBookAnalysisJob {
@@ -671,4 +672,21 @@ export class BookAnalysisJobService implements OnModuleInit {
       completedAt,
     };
   }
+}
+
+/**
+ * User-facing book-job error. Upstream failures can carry Python tracebacks,
+ * local file paths and English provider text — none of that reaches the UI;
+ * the full detail stays in server logs (see fail()).
+ */
+export function sanitizeBookJobError(raw: string): string {
+  const looksTechnical =
+    /traceback|\/home\/|\/Users\/|\\|[A-Za-z]:\\|\.py\b|node_modules|ECONN|ETIMEDOUT|fetch failed/i.test(
+      raw,
+    );
+  const hasChinese = /[\u4e00-\u9fff]/.test(raw);
+  if (!looksTechnical && hasChinese && raw.length <= 300) {
+    return raw;
+  }
+  return "整书分析失败：模型服务或网络出了问题。已完成的章节进度会保留，可以点「继续分析」重试，或换一个模型再试。";
 }
