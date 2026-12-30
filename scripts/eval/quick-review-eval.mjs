@@ -73,6 +73,23 @@ function loadCases(only) {
       });
     }
   }
+  const chapterDir = join(root, "fixtures/eval-chapters");
+  if (existsSync(chapterDir)) {
+    for (const file of readdirSync(chapterDir).filter((name) => name.endsWith(".json")).sort()) {
+      const fixture = JSON.parse(readFileSync(join(chapterDir, file), "utf8"));
+      cases.push({
+        id: fixture.id,
+        kind: fixture.expected?.control ? "control" : "positive",
+        genre: fixture.genre,
+        inputKind: fixture.inputKind,
+        chapterTitle: fixture.chapterTitle,
+        chapterText: fixture.chapterText,
+        previousPrompt: fixture.previousPrompt,
+        expectedTopCategory: fixture.expected?.topIssueCategory ?? null,
+        pairId: fixture.pairId ?? null,
+      });
+    }
+  }
   return only ? cases.filter((item) => only.includes(item.id)) : cases;
 }
 
@@ -121,6 +138,7 @@ function scoreRun(testCase, parsed) {
     evidenceTotal,
     evidenceVerbatim,
     mainProblem: typeof parsed?.mainProblem === "string" ? parsed.mainProblem : null,
+    issueCategories: issues.map((issue) => issue?.category ?? null),
   };
 }
 
@@ -218,6 +236,21 @@ function summarize(records) {
       : null,
     latencyP50Ms: latencies.length ? latencies[Math.floor(latencies.length / 2)] : null,
     totalTokens: records.reduce((sum, record) => sum + (record.usage?.total_tokens || 0), 0),
+    expectedInListRate: ratio(
+      positives.filter((record) => (record.issueCategories || []).includes(record.expectedTopCategory)).length,
+      positives.length,
+    ),
+    confusion: Object.fromEntries(
+      [...new Set(positives.map((record) => record.expectedTopCategory))].sort().map((expected) => [
+        expected,
+        Object.fromEntries(
+          [...new Set(positives.filter((r) => r.expectedTopCategory === expected).map((r) => r.topCategory))].sort().map((top) => [
+            top,
+            positives.filter((r) => r.expectedTopCategory === expected && r.topCategory === top).length,
+          ]),
+        ),
+      ]),
+    ),
   };
 }
 

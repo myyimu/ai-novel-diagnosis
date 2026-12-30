@@ -53,7 +53,7 @@ describe("buildQuickReviewPrompt", () => {
       sampledText: "主角进入新副本后，必须在一炷香内找到阵眼，否则队友会被规则抹除。",
     });
 
-    expect(prompt.id).toBe("quick-review.v4");
+    expect(prompt.id).toBe("quick-review.v5");
     expect(routeQuickReviewPromptMode("human-draft", "middle")).toBe("chapter-progress");
     expect(prompt.messages[1]?.content).toContain("任务模式：chapter-progress");
     expect(prompt.messages[1]?.content).toContain("本次诊断重点：检查本章推进是否有效");
