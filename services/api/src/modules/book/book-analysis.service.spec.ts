@@ -24,10 +24,10 @@ function createBookService(options?: {
   return new BookAnalysisService(
     (options?.textPreprocessor ?? {}) as never,
     (options?.bookJobs ?? {}) as never,
-    ({
+    {
       createUpload: jest.fn(async () => ({ id: "direct-upload-1" })),
       ...(options?.bookUploads ?? {}),
-    }) as never,
+    } as never,
     (options?.modelProviders ?? { chat: jest.fn() }) as never,
     (options?.persistence ?? {}) as never,
     {} as never,
