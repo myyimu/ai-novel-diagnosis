@@ -97,3 +97,37 @@ node scripts/eval/quick-review-eval.mjs --mock --repeats 2
 且复测一致率下降。下一步应扩样本到真实章节长度、
 做缺陷注入配对，再谈类别排序优化；在此之前
 quickScore/confidence 只能当相对参考，不得对外宣称准确率。
+
+## 章节长度配对基线（2026-12-30，deepseek-flash，21 case × 3 次）
+
+新增 `fixtures/eval-chapters/`：6 组缺陷注入配对（同底稿缺陷版/修复版，
+1826–2569 汉字/篇，自写合成），覆盖 hook、payoff、setting_load、
+market_promise、prose_ai_flavor、prompt_constraint；与原 7 个短正例 +
+2 个短负例合并为 21 case（13 正例、8 负例）。温度 0.2，
+max_tokens 16000（8000 时 reasoning 模型有 5/63 截断成不可解析）。
+
+| 指标 | prompt v4 | prompt v5（类别判别对） |
+| --- | --- | --- |
+| JSON 解析率 | 63/63 | 63/63 |
+| Top-1 命中（全部正例） | 21/39（54%） | 27/39（69%） |
+| Top-1（章节配对正例） | 14/18（78%） | 17/18（94%） |
+| Top-1（短片段正例） | 7/21（33%） | 10/21（48%） |
+| 预期类别出现在问题列表 | 31/39（80%） | 33/39（85%） |
+| 证据逐字命中 | 96% | 95% |
+| 复测一致率 | 71% | 87% |
+| 负例 critical/high 每份 | 0.58 | 0.29 |
+| 负例 blocking 每份 | 0.13 | 0.21 |
+| 延迟 p50 | 73.3s | 68.5s |
+
+v4 混淆主因：payoff 被判 conflict_pressure（章节配对 3/3 全错）、
+setting_load 被判 opening。v5 给易混淆对写了判别规则
+（爽点已白给=payoff；设定倾倒哪怕在开头=setting_load；
+prompt_constraint 只在硬约束被违反时排第一，笼统 Prompt 进
+promptDiagnosis 不抢 issues[0]），并要求 mainProblem 与 issues[0] 一致。
+
+诚实边界：样本是自写合成稿且缺陷为单点注入，比真实稿件干净；
+短片段的期望标签本身有歧义（如 urban-prompt-too-vague 与其他带
+previousPrompt 的短例同为愿望式 Prompt，标签口径不一致，v5 三次
+判 conflict_pressure）。这组数字只能证明类别排序在受控样本上改善，
+不能当真实稿件准确率，更不能对外宣称。下一步：隐藏集与真实改稿
+版本史（L4）、模拟读者面板（L3），样本继续扩到每类多底稿。
