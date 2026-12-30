@@ -347,6 +347,7 @@ export function requestQuickReview({
 	quickReviewMustKeepMechanisms,
 	quickReviewTargetReaderPleasures,
 	includeMethodologyCards,
+	signal,
 }: {
 	provider: ProviderForm;
 	chapterText: string;
@@ -360,26 +361,31 @@ export function requestQuickReview({
 	quickReviewMustKeepMechanisms?: string;
 	quickReviewTargetReaderPleasures?: string;
 	includeMethodologyCards?: boolean;
+	signal?: AbortSignal;
 }) {
 	const compactedChapterText =
 		quickReviewChapterPosition === "short-story"
 			? chapterText.trim()
 			: compactChapterText(chapterText);
 
-	return postJson<QuickReviewResult>("/analysis/quick-review", {
-		provider,
-		chapterText: compactedChapterText,
-		title: chapterTitle || undefined,
-		genre: quickReviewGenre || undefined,
-		inputKind: quickReviewInputKind || undefined,
-		chapterPosition: quickReviewChapterPosition || undefined,
-		diagnosticFocus: quickReviewDiagnosticFocus?.trim() || undefined,
-		previousPrompt: quickReviewPreviousPrompt?.trim() || undefined,
-		coreSellingPoint: quickReviewCoreSellingPoint?.trim() || undefined,
-		mustKeepMechanisms: quickReviewMustKeepMechanisms?.trim() || undefined,
-		targetReaderPleasures: quickReviewTargetReaderPleasures?.trim() || undefined,
-		includeMethodologyCards: Boolean(includeMethodologyCards),
-	});
+	return postJson<QuickReviewResult>(
+		"/analysis/quick-review",
+		{
+			provider,
+			chapterText: compactedChapterText,
+			title: chapterTitle || undefined,
+			genre: quickReviewGenre || undefined,
+			inputKind: quickReviewInputKind || undefined,
+			chapterPosition: quickReviewChapterPosition || undefined,
+			diagnosticFocus: quickReviewDiagnosticFocus?.trim() || undefined,
+			previousPrompt: quickReviewPreviousPrompt?.trim() || undefined,
+			coreSellingPoint: quickReviewCoreSellingPoint?.trim() || undefined,
+			mustKeepMechanisms: quickReviewMustKeepMechanisms?.trim() || undefined,
+			targetReaderPleasures: quickReviewTargetReaderPleasures?.trim() || undefined,
+			includeMethodologyCards: Boolean(includeMethodologyCards),
+		},
+		{ signal },
+	);
 }
 
 export function requestPremiseReview({

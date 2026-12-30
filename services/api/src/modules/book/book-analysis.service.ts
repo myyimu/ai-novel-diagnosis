@@ -122,6 +122,16 @@ export class BookAnalysisService {
 
   async createBookAnalysisJob(input: AnalyzeBookDto) {
     const storyAuditInput = this.resolveStoryAuditInput(input);
+    // Persist pasted text like an upload so a failed job can resume instead
+    // of forcing a full re-run (and re-billing every map call).
+    const upload = await this.bookUploads.createUpload({
+      title: input.title,
+      genre: input.genre,
+      file: {
+        originalname: "direct-text.txt",
+        buffer: Buffer.from(input.text, "utf8"),
+      },
+    });
     return this.bookJobs.create(
       {
         title: input.title,
@@ -163,6 +173,7 @@ export class BookAnalysisService {
         await this.bookJobs.complete(jobId, result);
         return result;
       },
+      upload.id,
     );
   }
 
@@ -181,7 +192,7 @@ export class BookAnalysisService {
   ) {
     const trimmedQuery = query.trim();
     if (!trimmedQuery) {
-      throw new BadRequestException("Search query is required.");
+      throw new BadRequestException("请输入要搜索的关键词。");
     }
 
     const job = await this.readBookAnalysisJobWithDerivedResult(jobId, {
@@ -189,7 +200,7 @@ export class BookAnalysisService {
     });
     if (!job.result) {
       throw new BadRequestException(
-        "This book-analysis job does not have searchable chunk evidence yet.",
+        "这个整书任务还没有可搜索的章节证据，等分析完成后再搜。",
       );
     }
 
@@ -237,7 +248,7 @@ export class BookAnalysisService {
     const job = await this.bookJobs.get(input.jobId);
     if (!job.uploadId) {
       throw new BadRequestException(
-        "Only jobs created from uploaded TXT files can be resumed.",
+        "这个任务没有保存原文，无法继续分析。请重新粘贴正文或上传 TXT 后再试。",
       );
     }
 

@@ -51,14 +51,14 @@ const navGroups: Array<{
 			{
 				key: "history",
 				label: "我的书籍",
-				description: "章节、改稿和复诊资产",
+				description: "章节、改稿记录和复诊结果",
 				href: "/project/current",
 				icon: <ListTree className="size-[18px]" />,
 			},
 			{
 				key: "book",
 				label: "研究",
-				description: "整书拆解与样本学习",
+				description: "拆一本参考书，学它的写法",
 				href: "/research/book",
 				icon: <BookOpen className="size-[18px]" />,
 			},
@@ -77,7 +77,7 @@ const navGroups: Array<{
 			{
 				key: "deep",
 				label: "深度质检",
-				description: "参考样本 → 标准 → 评分",
+				description: "拿参考章节定标准，再给你的章节打分",
 				href: "/diagnose/deep",
 				icon: <Search className="size-[18px]" />,
 			},
@@ -101,7 +101,7 @@ export function RedesignWorkspaceShell({
 			<aside className="group/sidebar sticky top-0 z-20 flex h-screen flex-col overflow-x-hidden border-r border-[#e6e8eb] bg-white px-4 py-5 transition-[width,box-shadow] duration-200 max-[820px]:w-16 max-[820px]:px-2 max-[820px]:hover:w-[236px] max-[820px]:hover:shadow-[12px_0_28px_rgba(22,28,36,.1)] max-[820px]:focus-within:w-[236px] max-[820px]:focus-within:shadow-[12px_0_28px_rgba(22,28,36,.1)]">
 				<button
 					type="button"
-					onClick={() => router.push("/project/current")}
+					onClick={() => router.push("/diagnose/quick")}
 					className="mb-[18px] flex items-center gap-[11px] border-b border-[#e6e8eb] px-2 pb-[22px] text-left max-[820px]:justify-center max-[820px]:px-0 max-[820px]:group-hover/sidebar:justify-start max-[820px]:group-hover/sidebar:px-2 max-[820px]:group-focus-within/sidebar:justify-start max-[820px]:group-focus-within/sidebar:px-2"
 				>
 					<div className="grid size-9 place-items-center rounded-[11px] bg-gradient-to-br from-[#ff7b3f] to-[#ff4f12] font-extrabold text-white shadow-[0_8px_20px_rgba(255,90,31,.23)]">

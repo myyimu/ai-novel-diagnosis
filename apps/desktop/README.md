@@ -29,9 +29,10 @@ apps/desktop/
 pnpm run dev
 ```
 
-只启动桌面项目：
+只启动桌面项目（桌面端是嵌套 workspace，根目录 `pnpm install` 不会装它的依赖，先单独装一次）：
 
 ```bash
+pnpm run desktop:install
 pnpm --filter desktop dev
 ```
 

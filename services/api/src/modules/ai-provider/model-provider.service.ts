@@ -561,6 +561,7 @@ export class ModelProviderService {
       );
     }
 
+    this.assertSharedGpuConfigComplete(provider, resolved);
     if (this.shouldUseSharedGpuFallback(provider, resolved)) {
       return this.callSharedGpuFallback(provider, messages, options);
     }
@@ -586,7 +587,7 @@ export class ModelProviderService {
     if (preset?.needsApiKey !== false && !resolved.apiKey) {
       const providerLabel = preset?.label || "OpenAI-compatible provider";
       throw new BadRequestException(
-        `${providerLabel} requires a user-owned API key before listing models.`,
+        `${providerLabel} 需要先填写你自己的 API Key，才能拉取模型列表。`,
       );
     }
 
@@ -666,7 +667,7 @@ export class ModelProviderService {
     if (preset?.needsApiKey !== false && !provider.apiKey) {
       const providerLabel = preset?.label || "OpenAI-compatible provider";
       throw new BadRequestException(
-        `${providerLabel} requires a user-owned API key for this request.`,
+        `${providerLabel} 需要你自己的 API Key：请到 AI 设置里填写，或换回免费共享算力。`,
       );
     }
 
@@ -739,7 +740,10 @@ export class ModelProviderService {
       const shouldFallBackToJsonMode =
         options.jsonSchema &&
         body.response_format &&
-        !TRANSIENT_HTTP_STATUSES.has(response.status);
+        (response.status === 400 || response.status === 422) &&
+        /response_format|json_schema|json mode|structured output/i.test(
+          errorText,
+        );
       this.recordModelUsage({
         provider,
         messages,
@@ -909,7 +913,7 @@ export class ModelProviderService {
     options: ProviderChatOptions,
     hasRetriedLength: boolean,
   ) {
-    if (hasRetriedLength) {
+    if (hasRetriedLength || options.testMode) {
       return false;
     }
 
@@ -1290,9 +1294,32 @@ export class ModelProviderService {
     originalProvider: ProviderConfigDto,
     resolvedProvider: ProviderConfigDto,
   ) {
+    // Only a fully unconfigured shared line falls back to the public pool.
+    // A half-configured line is an operator error: silently rerouting the
+    // manuscript to anonymous third-party workers would break the promise
+    // that the configured endpoint is where the text goes.
     return (
       originalProvider.preset === "shared-gpu" &&
-      (!resolvedProvider.baseUrl || !resolvedProvider.model)
+      !resolvedProvider.baseUrl &&
+      !resolvedProvider.model
+    );
+  }
+
+  private assertSharedGpuConfigComplete(
+    originalProvider: ProviderConfigDto,
+    resolvedProvider: ProviderConfigDto,
+  ) {
+    if (originalProvider.preset !== "shared-gpu") {
+      return;
+    }
+    const hasBaseUrl = Boolean(resolvedProvider.baseUrl);
+    const hasModel = Boolean(resolvedProvider.model);
+    if (hasBaseUrl === hasModel) {
+      return;
+    }
+    const missing = hasBaseUrl ? "SHARED_GPU_MODEL" : "SHARED_GPU_BASE_URL";
+    throw new BadRequestException(
+      `免费共享算力配置不完整：SHARED_GPU_BASE_URL 与 SHARED_GPU_MODEL 必须同时设置，当前缺少 ${missing}。请求已停止，未转投公共模型池。`,
     );
   }
 
@@ -1335,9 +1362,11 @@ export class ModelProviderService {
     options: ProviderChatOptions,
   ) {
     const prompt = this.buildSharedGpuFallbackPrompt(messages);
+    // Quick review asks for ~1800 tokens of JSON; the old 512 cap truncated
+    // it mid-object so the shared pool could never return parseable JSON.
     const maxLength = Math.max(
       64,
-      Math.min(512, options.maxOutputTokens ?? 256),
+      Math.min(1024, options.maxOutputTokens ?? 256),
     );
     const maxContextLength = Math.max(1024, Math.min(8192, prompt.length * 2));
 
@@ -1355,6 +1384,7 @@ export class ModelProviderService {
           params: {
             max_context_length: maxContextLength,
             max_length: maxLength,
+            temperature: 0.2,
           },
           trusted_workers: false,
           validated_backends: true,
@@ -1366,11 +1396,11 @@ export class ModelProviderService {
 
     if (!submitResponse.ok) {
       const errorText = await submitResponse.text();
+      this.logger.warn(
+        `Shared GPU submit failed: ${submitResponse.status} ${errorText.slice(0, 300)}`,
+      );
       throw new BadRequestException(
-        `免费共享算力暂时不可用：${submitResponse.status} ${errorText.slice(
-          0,
-          300,
-        )}`,
+        "免费共享算力暂时不可用，请稍后重试，或在 AI 设置里换成你自己的 API Key。",
       );
     }
 
@@ -1389,7 +1419,7 @@ export class ModelProviderService {
       return `(test mode) shared-gpu task ${queued.id} submitted ok; real diagnosis calls will wait for the result.`;
     }
 
-    for (let attempt = 0; attempt < 30; attempt += 1) {
+    for (let attempt = 0; attempt < 90; attempt += 1) {
       await new Promise((resolve) => setTimeout(resolve, 2000));
       const statusResponse = await this.fetchWithTimeout(
         `${defaultSharedGpuFallback.baseUrl}/generate/text/status/${queued.id}`,
@@ -1402,11 +1432,11 @@ export class ModelProviderService {
 
       if (!statusResponse.ok) {
         const errorText = await statusResponse.text();
+        this.logger.warn(
+          `Shared GPU status failed: ${statusResponse.status} ${errorText.slice(0, 300)}`,
+        );
         throw new BadRequestException(
-          `免费共享算力查询失败：${statusResponse.status} ${errorText.slice(
-            0,
-            300,
-          )}`,
+          "免费共享算力查询失败，请稍后重试，或在 AI 设置里换成你自己的 API Key。",
         );
       }
 
@@ -1432,11 +1462,13 @@ export class ModelProviderService {
       }
     }
 
-    throw new BadRequestException("免费共享算力排队超时，请稍后重试。");
+    throw new BadRequestException(
+      "免费共享算力排队太久已超时，请稍后重试，或在 AI 设置里换成你自己的 API Key。",
+    );
   }
 
   private buildSharedGpuFallbackPrompt(messages: ProviderMessage[]) {
-    return messages
+    const joined = messages
       .map(
         (message) =>
           `${message.role === "system" ? "[System]" : "[User]"}\n${
@@ -1444,6 +1476,9 @@ export class ModelProviderService {
           }`,
       )
       .join("\n\n");
+    // Small shared-pool models drift into prose unless the JSON-only rule is
+    // the last thing they read.
+    return `${joined}\n\n[System]\n只输出一个合法 JSON 对象，不要解释，不要 Markdown 代码块，不要在 JSON 前后添加任何文字。`;
   }
 
   private normalizeBaseUrl(baseUrl: string) {

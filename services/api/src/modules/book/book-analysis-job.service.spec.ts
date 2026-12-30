@@ -1,7 +1,10 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { BookAnalysisJobService } from "./book-analysis-job.service";
+import {
+  BookAnalysisJobService,
+  sanitizeBookJobError,
+} from "./book-analysis-job.service";
 
 const mockConfigService = {
   get: jest.fn(() => undefined),
@@ -437,5 +440,21 @@ describe("BookAnalysisJobService", () => {
         rm(artifactDir, { recursive: true, force: true }),
       ]);
     }
+  });
+});
+
+describe("sanitizeBookJobError", () => {
+  it("hides tracebacks and local paths behind a Chinese message", () => {
+    const raw =
+      'Traceback (most recent call last): File "/home/user/app/worker.py", line 3, in run';
+    const out = sanitizeBookJobError(raw);
+    expect(out).not.toContain("/home/user");
+    expect(out).toContain("整书分析失败");
+  });
+
+  it("keeps short Chinese errors as-is", () => {
+    expect(sanitizeBookJobError("模型返回超时，请重试。")).toBe(
+      "模型返回超时，请重试。",
+    );
   });
 });

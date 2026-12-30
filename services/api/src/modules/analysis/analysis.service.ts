@@ -1585,8 +1585,8 @@ ${targets}
     input: QuickReviewDto,
     textSample: QuickReviewTextSample,
   ) {
-    const textLength = input.chapterText.trim().length;
-    const quickScore = textLength >= 300 ? 6.2 : 5.4;
+    // 演示模式不判断质量，就不能给出看起来像诊断结论的分数和 Gate：
+    // 新手会把 5.4 分当真。quickScore 为 null 时前端显示「暂不评分」。
     const genre = this.normalizeQuickReviewGenre(input.genre) || "other";
     const issue: DiagnosisIssue = {
       id: "issue-1",
@@ -1661,11 +1661,11 @@ ${targets}
         "需要完整证据链时进入章节质检并生成 Rubric。",
       ],
       recommendedPlatforms: [],
-      readyForFullReview: textLength >= 80,
+      readyForFullReview: false,
       readyReason: "当前是本地演示结果；真实点评需要使用可用模型服务。",
-      quickScore,
+      quickScore: null,
       confidence: 0,
-      gateDecision: "revise",
+      gateDecision: "insufficient",
       gateReason: "当前是演示结构，真实稿件判断需要切换可用模型。",
       oneLineDiagnosis: `这稿最该先解决：${issues[0].title}`,
       issues,
@@ -2348,7 +2348,7 @@ ${normalized.slice(-1600)}`;
       input,
     );
     const aiSelfTest = this.buildAiSelfTestProfile(input.aiSelfTest);
-    const lengthScore = input.chapterText.length > 800 ? 6.8 : 5.4;
+    const lengthScore = null; // 演示模式不给假分数
     const rubric = input.rubric as {
       metrics?: Array<{ id: string; name: string }>;
     };

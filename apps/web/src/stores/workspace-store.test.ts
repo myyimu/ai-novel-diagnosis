@@ -492,7 +492,7 @@ describe("workspace store persistence", () => {
 			preset: "custom",
 			kind: "openai-compatible",
 			baseUrl: "https://new-api.rugao.me/v1",
-			apiKey: "sk-test",
+			apiKey: "",
 			model: "deepseek-v4-flash",
 		});
 	});
@@ -517,7 +517,7 @@ describe("workspace store persistence", () => {
 			preset: "zhipu",
 			kind: "openai-compatible",
 			baseUrl: "https://open.bigmodel.cn/api/paas/v4",
-			apiKey: "sk-test",
+			apiKey: "",
 			model: "glm-5.2",
 		});
 	});
@@ -569,6 +569,45 @@ describe("workspace store persistence", () => {
 		expect(partialized.providerConfigHistory).toHaveLength(10);
 		expect(partialized.providerConfigHistory[0]?.id).toBe("history-11");
 		expect(partialized.providerConfigHistory.at(-1)?.id).toBe("history-2");
+		expect(
+			partialized.providerConfigHistory.every((entry) => entry.provider.apiKey === ""),
+		).toBe(true);
+	});
+
+	it("never persists the provider api key and strips legacy persisted keys", () => {
+		const partialized = partializeWorkspaceState(
+			createState({
+				provider: {
+					preset: "deepseek",
+					kind: "openai-compatible",
+					baseUrl: "https://api.deepseek.com/v1",
+					apiKey: "sk-live-secret",
+					model: "deepseek-chat",
+					temperature: 0.2,
+					jsonMode: false,
+				},
+			}),
+		);
+		expect(partialized.provider.apiKey).toBe("");
+		expect(partialized.provider.model).toBe("deepseek-chat");
+
+		const merged = mergeWorkspaceState(
+			{
+				provider: {
+					preset: "deepseek",
+					kind: "openai-compatible",
+					baseUrl: "https://api.deepseek.com/v1",
+					apiKey: "sk-legacy-secret",
+					model: "deepseek-chat",
+					temperature: 0.2,
+					jsonMode: false,
+				},
+				projects: [null, { id: "project-ok" }],
+			},
+			createState() as WorkspaceStore,
+		);
+		expect(merged.provider.apiKey).toBe("");
+		expect(merged.activeProjectId).toBe("project-ok");
 	});
 
 	it("persists pending story audit finding ids for the next real revision session", () => {

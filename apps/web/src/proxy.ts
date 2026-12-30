@@ -18,9 +18,12 @@ export function proxy(request: NextRequest): NextResponse {
 	const accessToken = process.env.APP_ACCESS_TOKEN?.trim();
 	if (!accessToken) {
 		if (process.env.NODE_ENV === "production") {
-			return new NextResponse("APP_ACCESS_TOKEN must be configured", {
-				status: 503,
-			});
+			return new NextResponse(
+				"服务还没配置好：部署者需要在环境变量里设置 APP_ACCESS_TOKEN 后再启动。",
+				{
+					status: 503,
+				},
+			);
 		}
 		return NextResponse.next();
 	}
