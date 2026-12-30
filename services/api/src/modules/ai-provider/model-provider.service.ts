@@ -1362,9 +1362,11 @@ export class ModelProviderService {
     options: ProviderChatOptions,
   ) {
     const prompt = this.buildSharedGpuFallbackPrompt(messages);
+    // Quick review asks for ~1800 tokens of JSON; the old 512 cap truncated
+    // it mid-object so the shared pool could never return parseable JSON.
     const maxLength = Math.max(
       64,
-      Math.min(512, options.maxOutputTokens ?? 256),
+      Math.min(1024, options.maxOutputTokens ?? 256),
     );
     const maxContextLength = Math.max(1024, Math.min(8192, prompt.length * 2));
 
@@ -1382,6 +1384,7 @@ export class ModelProviderService {
           params: {
             max_context_length: maxContextLength,
             max_length: maxLength,
+            temperature: 0.2,
           },
           trusted_workers: false,
           validated_backends: true,
@@ -1393,11 +1396,11 @@ export class ModelProviderService {
 
     if (!submitResponse.ok) {
       const errorText = await submitResponse.text();
+      this.logger.warn(
+        `Shared GPU submit failed: ${submitResponse.status} ${errorText.slice(0, 300)}`,
+      );
       throw new BadRequestException(
-        `免费共享算力暂时不可用：${submitResponse.status} ${errorText.slice(
-          0,
-          300,
-        )}`,
+        "免费共享算力暂时不可用，请稍后重试，或在 AI 设置里换成你自己的 API Key。",
       );
     }
 
@@ -1416,7 +1419,7 @@ export class ModelProviderService {
       return `(test mode) shared-gpu task ${queued.id} submitted ok; real diagnosis calls will wait for the result.`;
     }
 
-    for (let attempt = 0; attempt < 30; attempt += 1) {
+    for (let attempt = 0; attempt < 90; attempt += 1) {
       await new Promise((resolve) => setTimeout(resolve, 2000));
       const statusResponse = await this.fetchWithTimeout(
         `${defaultSharedGpuFallback.baseUrl}/generate/text/status/${queued.id}`,
@@ -1429,11 +1432,11 @@ export class ModelProviderService {
 
       if (!statusResponse.ok) {
         const errorText = await statusResponse.text();
+        this.logger.warn(
+          `Shared GPU status failed: ${statusResponse.status} ${errorText.slice(0, 300)}`,
+        );
         throw new BadRequestException(
-          `免费共享算力查询失败：${statusResponse.status} ${errorText.slice(
-            0,
-            300,
-          )}`,
+          "免费共享算力查询失败，请稍后重试，或在 AI 设置里换成你自己的 API Key。",
         );
       }
 
@@ -1459,11 +1462,13 @@ export class ModelProviderService {
       }
     }
 
-    throw new BadRequestException("免费共享算力排队超时，请稍后重试。");
+    throw new BadRequestException(
+      "免费共享算力排队太久已超时，请稍后重试，或在 AI 设置里换成你自己的 API Key。",
+    );
   }
 
   private buildSharedGpuFallbackPrompt(messages: ProviderMessage[]) {
-    return messages
+    const joined = messages
       .map(
         (message) =>
           `${message.role === "system" ? "[System]" : "[User]"}\n${
@@ -1471,6 +1476,9 @@ export class ModelProviderService {
           }`,
       )
       .join("\n\n");
+    // Small shared-pool models drift into prose unless the JSON-only rule is
+    // the last thing they read.
+    return `${joined}\n\n[System]\n只输出一个合法 JSON 对象，不要解释，不要 Markdown 代码块，不要在 JSON 前后添加任何文字。`;
   }
 
   private normalizeBaseUrl(baseUrl: string) {

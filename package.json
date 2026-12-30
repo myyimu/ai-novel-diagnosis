@@ -68,7 +68,9 @@
     "ci": "node scripts/run-pnpm.cjs run check && node scripts/run-pnpm.cjs run test && node scripts/run-pnpm.cjs run build",
     "prepare": "husky",
     "changeset": "changeset",
-    "eval:quick-review": "node scripts/eval/quick-review-eval.mjs"
+    "eval:quick-review": "node scripts/eval/quick-review-eval.mjs",
+    "desktop:install": "node scripts/run-pnpm.cjs --dir apps/desktop install --frozen-lockfile",
+    "desktop:check": "node scripts/run-pnpm.cjs --dir apps/desktop run check"
   },
   "devDependencies": {
     "@changesets/cli": "latest",

@@ -14,14 +14,20 @@ function createBookService(options?: {
     get?: jest.Mock;
     readChapterMaps?: jest.Mock;
   };
-  bookUploads?: { readNormalizedText?: jest.Mock };
+  bookUploads?: {
+    readNormalizedText?: jest.Mock;
+    createUpload?: jest.Mock;
+  };
   textPreprocessor?: { preprocess: jest.Mock };
   llmVerifier?: { forProvider: jest.Mock };
 }) {
   return new BookAnalysisService(
     (options?.textPreprocessor ?? {}) as never,
     (options?.bookJobs ?? {}) as never,
-    (options?.bookUploads ?? {}) as never,
+    ({
+      createUpload: jest.fn(async () => ({ id: "direct-upload-1" })),
+      ...(options?.bookUploads ?? {}),
+    }) as never,
     (options?.modelProviders ?? { chat: jest.fn() }) as never,
     (options?.persistence ?? {}) as never,
     {} as never,
@@ -126,7 +132,9 @@ describe("BookAnalysisService", () => {
     const service = new BookAnalysisService(
       {} as never,
       bookJobs as never,
-      {} as never,
+      {
+        createUpload: jest.fn(async () => ({ id: "direct-upload-1" })),
+      } as never,
       { chat: jest.fn() } as never,
       {} as never,
       {} as never,
@@ -586,7 +594,9 @@ describe("BookAnalysisService", () => {
     const service = new BookAnalysisService(
       textPreprocessor as never,
       bookJobs as never,
-      {} as never,
+      {
+        createUpload: jest.fn(async () => ({ id: "direct-upload-1" })),
+      } as never,
       { chat: jest.fn() } as never,
       {} as never,
       {} as never,
@@ -681,7 +691,9 @@ describe("BookAnalysisService", () => {
     const service = new BookAnalysisService(
       textPreprocessor as never,
       bookJobs as never,
-      {} as never,
+      {
+        createUpload: jest.fn(async () => ({ id: "direct-upload-1" })),
+      } as never,
       { chat: jest.fn() } as never,
       {} as never,
       {} as never,
